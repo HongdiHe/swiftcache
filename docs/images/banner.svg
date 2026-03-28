@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="220" viewBox="0 0 920 220">
+  <!-- Background -->
+  <rect width="920" height="220" fill="#ecfeff"/>
+  <!-- Top accent bar -->
+  <rect width="920" height="6" fill="#0e7490"/>
+  <!-- Bottom accent bar -->
+  <rect y="214" width="920" height="6" fill="#0e7490"/>
+
+  <!-- Logo box -->
+  <rect x="40" y="52" width="80" height="80" rx="12" fill="#0e7490"/>
+  <text x="80" y="92" fill="white" font-family="Helvetica,Arial,sans-serif" font-size="40" font-weight="bold" text-anchor="middle" dominant-baseline="middle">SC</text>
+
+  <!-- Project name -->
+  <text x="142" y="88" fill="#164e63" font-family="Helvetica,Arial,sans-serif" font-size="44" font-weight="bold">SwiftCache</text>
+
+  <!-- Tagline -->
+  <text x="144" y="120" fill="#0e7490" font-family="Helvetica,Arial,sans-serif" font-size="15">7 ns LRU reads  →  consistent hashing  →  built from scratch in 7 days</text>
+
+  <!-- Badge 1: Go 1.19+ -->
+  <rect x="144" y="148" width="90" height="26" rx="5" fill="#00ADD8"/>
+  <text x="189" y="161" fill="white" font-family="Helvetica,Arial,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle">Go 1.19+</text>
+
+  <!-- Badge 2: LRU 7ns/op -->
+  <rect x="244" y="148" width="100" height="26" rx="5" fill="#16a34a"/>
+  <text x="294" y="161" fill="white" font-family="Helvetica,Arial,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle">LRU 7 ns/op</text>
+
+  <!-- Badge 3: Protobuf v3 -->
+  <rect x="354" y="148" width="100" height="26" rx="5" fill="#4285F4"/>
+  <text x="404" y="161" fill="white" font-family="Helvetica,Arial,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle">Protobuf v3</text>
+
+  <!-- Badge 4: SingleFlight -->
+  <rect x="464" y="148" width="100" height="26" rx="5" fill="#7c3aed"/>
+  <text x="514" y="161" fill="white" font-family="Helvetica,Arial,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle">SingleFlight</text>
+
+  <!-- Badge 5: Consistent Hash -->
+  <rect x="574" y="148" width="122" height="26" rx="5" fill="#0891b2"/>
+  <text x="635" y="161" fill="white" font-family="Helvetica,Arial,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle">Consistent Hash</text>
+
+  <!-- Card 1: 7-Day Progressive Build -->
+  <rect x="716" y="22" width="184" height="78" rx="8" fill="white" stroke="#0e7490" stroke-width="2"/>
+  <rect x="716" y="22" width="5" height="78" rx="2" fill="#0e7490"/>
+  <text x="732" y="46" fill="#164e63" font-family="Helvetica,Arial,sans-serif" font-size="13" font-weight="bold">7-Day Progressive</text>
+  <text x="732" y="66" fill="#6b7280" font-family="Helvetica,Arial,sans-serif" font-size="10">LRU → Distributed</text>
+  <text x="732" y="82" fill="#6b7280" font-family="Helvetica,Arial,sans-serif" font-size="10">→ Protobuf → HTTP</text>
+
+  <!-- Card 2: Benchmark -->
+  <rect x="716" y="116" width="184" height="78" rx="8" fill="white" stroke="#16a34a" stroke-width="2"/>
+  <rect x="716" y="116" width="5" height="78" rx="2" fill="#16a34a"/>
+  <text x="732" y="140" fill="#164e63" font-family="Helvetica,Arial,sans-serif" font-size="13" font-weight="bold">8174 QPS</text>
+  <text x="732" y="162" fill="#6b7280" font-family="Helvetica,Arial,sans-serif" font-size="10">end-to-end HTTP,</text>
+  <text x="732" y="178" fill="#6b7280" font-family="Helvetica,Arial,sans-serif" font-size="10">zero allocation LRU</text>
+</svg>

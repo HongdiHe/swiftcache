@@ -1,3 +1,9 @@
+<h1 align="center">SwiftCache</h1>
+
+<p align="center">
+  <em>Distributed LRU cache built from scratch in Go — 7 ns reads, zero allocation, consistent hashing</em>
+</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Go-1.19+-00ADD8?style=for-the-badge&logo=go&logoColor=white" />
   <img src="https://img.shields.io/badge/LRU_Get-7ns/op-brightgreen?style=for-the-badge" />
@@ -5,11 +11,8 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
 </p>
 
-<h1 align="center">SwiftCache</h1>
-
 <p align="center">
-  <b>Distributed LRU cache in Go — 7ns reads, zero allocation</b><br/>
-  <i>Lightweight L1 cache layer designed to sit in front of Redis</i>
+  <img src="docs/images/banner.svg" alt="SwiftCache Banner" width="920" />
 </p>
 
 <p align="center">
