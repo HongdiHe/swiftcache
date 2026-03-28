@@ -1,0 +1,23 @@
+graph LR
+    subgraph HashMap["HashMap (快速查找)"]
+        H1["key1 → *Node1"]
+        H2["key2 → *Node2"]
+        H3["key3 → *Node3"]
+    end
+
+    subgraph LinkedList["双向链表 (LRU队列)"]
+        direction LR
+        Head[队首<br/>最久未用] <--> N1[Node3<br/>key3:value3]
+        N1 <--> N2[Node2<br/>key2:value2]
+        N2 <--> N3[Node1<br/>key1:value1]
+        N3 <--> Tail[队尾<br/>最近使用]
+    end
+
+    H3 -.指向.-> N1
+    H2 -.指向.-> N2
+    H1 -.指向.-> N3
+
+    style Head fill:#f44336
+    style Tail fill:#4caf50
+    style HashMap fill:#e3f2fd
+    style LinkedList fill:#fff3e0

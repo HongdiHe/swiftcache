@@ -1,0 +1,222 @@
+是增量式构建！ 每一天都是在前一天的基础上逐步添加新功能。我通过文件列表可以清楚地看到演进路径：
+
+  📈 功能累积演进图
+
+  Day 1 (LRU基础)
+  └── lru/
+      └── lru.go, lru_test.go
+
+  Day 2 (单机缓存) = Day 1 +
+  ├── byteview.go      ← 新增：只读字节视图
+  ├── cache.go         ← 新增：并发安全包装
+  └── geecache.go      ← 新增：缓存命名空间
+
+  Day 3 (HTTP服务) = Day 2 +
+  └── http.go          ← 新增：HTTP服务端
+
+  Day 4 (一致性哈希) = Day 3 +
+  └── consistenthash/  ← 新增：一致性哈希算法
+
+  Day 5 (分布式节点) = Day 4 +
+  ├── peers.go         ← 新增：节点选择器
+  └── geecache.go      ← 修改：添加分布式支持
+
+  Day 6 (防缓存击穿) = Day 5 +
+  └── singleflight/    ← 新增：防并发重复请求
+
+  Day 7 (Protobuf) = Day 6 +
+  ├── geecachepb/      ← 新增：protobuf定义
+  └── http.go          ← 修改：支持protobuf通信
+
+  🔑 关键特征
+
+  1. 文件持续累积：后面的day包含前面所有文件
+  2. 逐步增强：每天在核心文件上修改，添加新能力
+  3. 独立可运行：每个day目录都是完整项目，可以独立测试
+
+  例如对比 geecache.go：
+  - Day 3: 只有本地缓存的 load() 方法
+  - Day 5: load() 增加了从其他节点获取的逻辑 (getFromPeer)
+
+  结论：这是典型的教学项目结构，每天的代码都是完整副本+新功能，方便学习者逐步理解分布式缓存的构建过程。
+
+
+
+ 根据我看到的文档，这里给你一个清晰的学习路径和项目结构指南：
+
+  📚 推荐学习顺序
+
+  按天循序渐进学习（强烈推荐这种方式）
+
+  每天的学习分为3步：读文档 → 看代码 → 写测试
+
+  Day 1 → Day 2 → Day 3 → Day 4 → Day 5 → Day 6 → Day 7
+   ↓       ↓       ↓       ↓       ↓       ↓       ↓
+  理解    实践    测试    巩固    进阶    优化    完善
+
+  ---
+  📖 每日学习重点
+
+  Day 1 - LRU缓存淘汰策略 (80行代码)
+
+  核心概念：
+  - 缓存淘汰算法（FIFO/LFU/LRU）
+  - 双向链表 + 哈希表数据结构
+  - 内存管理
+
+  学习路径：
+  1. 阅读: doc/geecache-day1.md
+  2. 代码: day1-lru/geecache/lru/lru.go
+  3. 测试: day1-lru/geecache/lru/lru_test.go
+  4. 运行: cd day1-lru/geecache && go test -v ./lru
+
+  ---
+  Day 2 - 单机并发缓存 (150行代码)
+
+  核心概念：
+  - sync.Mutex 互斥锁
+  - 回调函数模式（Getter接口）
+  - 命名空间（Group）设计
+
+  新增文件：
+  - byteview.go - 只读字节视图（防止缓存值被外部修改）
+  - cache.go - 并发安全的LRU封装
+  - geecache.go - 核心缓存逻辑
+
+  ---
+  Day 3 - HTTP服务端 (200行代码)
+
+  核心概念：
+  - HTTP服务搭建
+  - RESTful API设计
+  - 节点通信协议
+
+  新增文件：
+  - http.go - HTTP服务器实现
+
+  ---
+  Day 4 - 一致性哈希 (100行代码)
+
+  核心概念：
+  - 一致性哈希算法原理
+  - 虚拟节点
+  - 负载均衡
+
+  新增目录：
+  - consistenthash/ - 一致性哈希实现
+
+  ---
+  Day 5 - 分布式节点 (250行代码)
+
+  核心概念：
+  - 分布式架构设计
+  - 节点选择与通信
+  - 远程调用 vs 本地调用
+
+  核心改动：
+  - geecache.go 新增 RegisterPeers()、getFromPeer()
+  - peers.go 定义节点接口
+
+  ---
+  Day 6 - 防止缓存击穿 (300行代码)
+
+  核心概念：
+  - 缓存击穿问题
+  - SingleFlight 机制
+  - 并发请求合并
+
+  新增目录：
+  - singleflight/ - 防并发重复请求
+
+  ---
+  Day 7 - Protobuf通信 (350行代码)
+
+  核心概念：
+  - Protocol Buffers 序列化
+  - 二进制通信优化
+  - 性能提升
+
+  新增内容：
+  - geecachepb/ - protobuf定义和生成代码
+
+  ---
+  🏗️ 项目整体架构
+
+  GeeCache 分布式缓存系统
+  │
+  ├── 核心层 (Core)
+  │   ├── LRU Cache         [Day 1] 内存淘汰策略
+  │   ├── ByteView          [Day 2] 只读字节视图
+  │   ├── Group             [Day 2] 缓存命名空间
+  │   └── Getter            [Day 2] 数据源回调
+  │
+  ├── 单机层 (Standalone)
+  │   └── cache.go          [Day 2] 并发安全封装
+  │
+  ├── 通信层 (Communication)
+  │   ├── HTTP Server       [Day 3] 节点HTTP服务
+  │   └── Protobuf          [Day 7] 二进制通信
+  │
+  ├── 分布式层 (Distributed)
+  │   ├── Consistent Hash   [Day 4] 节点选择算法
+  │   ├── PeerPicker        [Day 5] 节点选择器
+  │   └── PeerGetter        [Day 5] 远程节点客户端
+  │
+  └── 优化层 (Optimization)
+      └── SingleFlight      [Day 6] 防缓存击穿
+
+  ---
+  🎯 具体学习方法
+
+  方法1: 逐天学习（推荐新手）
+
+  # 每天花1-2小时
+  for day in day{1..7}*; do
+      echo "学习 $day"
+      cd $day/geecache
+
+      # 1. 先读文档理解原理
+      # 2. 然后阅读代码
+      # 3. 运行测试
+      go test -v ./...
+
+      # 4. 尝试修改代码看效果
+      cd ../..
+  done
+
+  方法2: 直接看最终版本（适合有经验者）
+
+  # 直接学习完整版
+  cd day7-proto-buf/geecache
+  go test -v ./...
+
+  # 然后倒推每一天新增了什么
+  git diff day6-single-flight day7-proto-buf  # (如果是git仓库)
+
+  方法3: 对比学习（理解演进过程）
+
+  # 对比相邻两天的差异
+  diff -r day2-single-node/geecache/geecache.go \
+          day3-http-server/geecache/geecache.go
+
+  ---
+  💡 学习建议
+
+  1. 顺序很重要：必须按 Day1→7 顺序，因为每天依赖前一天的知识
+  2. 动手实践：每学完一天，自己写一遍测试用例
+  3. 修改尝试：尝试修改缓存策略、增加日志输出等
+  4. 文档优先：先读 doc/geecache-dayX.md 理解设计思路
+  5. 代码量少：每天100行左右，可以完全读懂每一行
+
+  📂 目录文件说明
+
+  gee-cache/
+  ├── day1-lru/              # Day 1: LRU实现
+  ├── day2-single-node/      # Day 2: 单机缓存
+  ├── day3-http-server/      # Day 3: HTTP服务
+  ├── day4-consistent-hash/  # Day 4: 一致性哈希
+  ├── day5-multi-nodes/      # Day 5: 多节点
+  ├── day6-single-flight/    # Day 6: 防击穿
+  ├── day7-proto-buf/        # Day 7: Protobuf (完整版)
+  ├── asynccache/            # 额外: 异步缓存(独立项目)
+  └── doc/                   # 详细教程文档

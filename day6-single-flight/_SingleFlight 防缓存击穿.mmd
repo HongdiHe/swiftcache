@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant R1 as 请求1
+    participant R2 as 请求2
+    participant R3 as 请求3
+    participant SF as SingleFlight
+    participant Getter as Getter慢操作
+
+    Note over R1,R3: 3个请求同时访问 hot_key
+
+    R1->>SF: Get(hot_key)
+    R2->>SF: Get(hot_key)
+    R3->>SF: Get(hot_key)
+
+    SF->>SF: 检查是否有进行中的请求
+    Note over SF: 发现是首次请求
+
+    SF->>Getter: 执行 Get(hot_key)
+    Note over R2,R3: 请求2和3进入等待状态
+    Note over Getter: 执行慢操作(查数据库)
+    Getter-->>SF: 返回 value
+
+    SF->>SF: 存储结果并广播
+
+    SF-->>R1: value (执行者)
+    SF-->>R2: value (等待者)
+    SF-->>R3: value (等待者)
+
+    Note over R1,R3: 3个请求获得相同结果<br/>但只执行了1次数据库查询

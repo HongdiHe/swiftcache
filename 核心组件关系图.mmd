@@ -1,0 +1,74 @@
+classDiagram
+    class Group {
+        -string name
+        -Getter getter
+        -cache mainCache
+        -PeerPicker peers
+        +Get(key) ByteView
+        +load(key) ByteView
+        +getLocally(key) ByteView
+        +RegisterPeers(peers)
+    }
+
+    class cache {
+        -Mutex mu
+        -LRU lru
+        -int64 cacheBytes
+        +add(key, value)
+        +get(key) ByteView
+    }
+
+    class LRU {
+        -map cache
+        -list ll
+        -int64 maxBytes
+        +Add(key, value)
+        +Get(key) Value
+        +RemoveOldest()
+    }
+
+    class HTTPPool {
+        -string self
+        -string basePath
+        -ConsistentHash peers
+        +ServeHTTP(w, r)
+        +Set(peers)
+        +PickPeer(key) PeerGetter
+    }
+
+    class ConsistentHash {
+        -int replicas
+        -slice keys
+        -map hashMap
+        +Add(keys)
+        +Get(key) string
+    }
+
+    class SingleFlight {
+        -map calls
+        +Do(key, fn) interface
+    }
+
+    class Getter {
+        <<interface>>
+        +Get(key) bytes
+    }
+
+    class PeerPicker {
+        <<interface>>
+        +PickPeer(key) PeerGetter
+    }
+
+    class PeerGetter {
+        <<interface>>
+        +Get(group, key) bytes
+    }
+
+    Group --> cache
+    cache --> LRU
+    Group --> Getter
+    Group --> PeerPicker
+    Group ..> SingleFlight
+    HTTPPool ..|> PeerPicker
+    HTTPPool ..|> PeerGetter
+    HTTPPool --> ConsistentHash

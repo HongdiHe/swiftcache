@@ -1,0 +1,30 @@
+sequenceDiagram
+    participant User as 用户
+    participant Group as Group<br/>(缓存组)
+    participant Cache as cache<br/>(并发安全)
+    participant LRU as LRU Cache
+    participant Getter as Getter<br/>(数据源)
+
+    User->>Group: Get(key)
+    Group->>Cache: get(key)
+
+    alt 缓存命中
+        Cache->>LRU: Get(key)
+        LRU-->>Cache: value, true
+        Cache-->>Group: ByteView, true
+        Group-->>User: value (缓存命中)
+    else 缓存未命中
+        Cache->>LRU: Get(key)
+        LRU-->>Cache: nil, false
+        Cache-->>Group: ByteView{}, false
+        Group->>Group: load(key)
+        Group->>Getter: Get(key)
+        Note over Getter: 从数据库/文件<br/>获取数据
+        Getter-->>Group: []byte, nil
+        Group->>Cache: add(key, value)
+        Cache->>LRU: Add(key, value)
+        LRU->>LRU: 可能触发淘汰
+        Group-->>User: value (加载成功)
+    end
+
+    Note over Cache: 所有操作都有 Mutex 保护

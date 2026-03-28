@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(for:*)",
+      "Bash(do echo \"=== $dir ===\")",
+      "Bash(ls:*)",
+      "Bash(done)",
+      "Bash(do echo \"=== Day $i ===\")",
+      "Bash(find:*)",
+      "Bash(xargs:*)",
+      "Bash(do echo \"=== $day ===\")",
+      "Read(//mnt/d/OneDrive/coding/**)",
+      "Bash(awk:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

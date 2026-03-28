@@ -1,0 +1,27 @@
+# Binaries
+*.exe
+*.out
+*.test
+*.bench
+
+# Go build
+/bin/
+/build/
+
+# Vendor
+vendor/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env

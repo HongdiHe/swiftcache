@@ -1,0 +1,25 @@
+flowchart TD
+    C1[客户端发起请求] -->|GET /_geecache/group/key| H1[HTTPPool.ServeHTTP]
+
+    H1 --> H2[解析 URL 路径]
+    H2 --> H3{路径合法?}
+
+    H3 -->|否| E1[返回 400 错误]
+    H3 -->|是| H4[提取 groupName 和 key]
+
+    H4 --> G1[GetGroup by groupName]
+    G1 --> G2{Group 存在?}
+
+    G2 -->|否| E2[返回 404 错误]
+    G2 -->|是| G3[Group.Get by key]
+
+    G3 --> G4[查询缓存]
+    G4 --> R1[返回 ByteView]
+    R1 --> H5[序列化为 bytes]
+    H5 --> H6[返回 200 OK + data]
+
+    style H1 fill:#81d4fa
+    style G3 fill:#4fc3f7
+    style E1 fill:#f44336
+    style E2 fill:#f44336
+    style H6 fill:#4caf50

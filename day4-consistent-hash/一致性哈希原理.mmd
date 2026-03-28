@@ -1,0 +1,38 @@
+graph TB
+    subgraph HashRing["哈希环 (0 - 2^32-1)"]
+        direction TB
+
+        R0[0]
+        R1[Node A<br/>hash=100]
+        R2[Node A-1<br/>hash=200<br/>虚拟节点]
+        R3[Node B<br/>hash=500]
+        R4[Node B-1<br/>hash=600]
+        R5[Node C<br/>hash=900]
+        R6[Key1<br/>hash=150]
+        R7[Key2<br/>hash=550]
+        R8[2^32-1]
+
+        R0 -.顺时针.-> R1
+        R1 --> R2
+        R2 --> R6
+        R6 -.找到最近节点.-> R3
+        R3 --> R4
+        R4 --> R7
+        R7 -.找到最近节点.-> R5
+        R5 --> R8
+        R8 -.环形.-> R0
+    end
+
+    Key1[Key1] -.hash(key1)=150.-> R6
+Key2[Key2] -.hash(key2)=550.-> R7
+
+R6 -.路由到.-> R3
+R7 -.路由到.-> R5
+
+style R1 fill:#4caf50
+style R2 fill:#81c784
+style R3 fill:#2196f3
+style R4 fill:#64b5f6
+style R5 fill:#ff9800
+style R6 fill:#ffeb3b
+style R7 fill:#ffeb3b

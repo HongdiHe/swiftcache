@@ -1,0 +1,42 @@
+sequenceDiagram
+    participant User as 用户
+    participant NodeA as Node A<br/>(当前节点)
+    participant Picker as PeerPicker<br/>(一致性哈希)
+    participant NodeB as Node B<br/>(远程节点)
+    participant DB as 数据库
+
+    User->>NodeA: Get("key123")
+    NodeA->>NodeA: 检查本地缓存
+
+    alt 本地缓存命中
+        NodeA-->>User: 返回数据 (本地)
+    else 本地缓存未命中
+        NodeA->>Picker: PickPeer("key123")
+        Picker->>Picker: hash("key123") = 550
+        Picker->>Picker: 在哈希环找最近节点
+
+        alt 应该由其他节点处理
+            Picker-->>NodeA: NodeB, true
+            NodeA->>NodeB: HTTP GET<br/>/_geecache/group/key123
+
+            alt NodeB 有缓存
+                NodeB-->>NodeA: 200 OK, data
+                NodeA->>NodeA: 写入本地缓存
+                NodeA-->>User: 返回数据 (远程)
+            else NodeB 也没缓存
+                NodeB->>DB: 从数据源加载
+                DB-->>NodeB: data
+                NodeB->>NodeB: 写入缓存
+                NodeB-->>NodeA: 200 OK, data
+                NodeA->>NodeA: 写入本地缓存
+                NodeA-->>User: 返回数据
+            end
+
+        else 应该由本节点处理
+            Picker-->>NodeA: nil, false
+            NodeA->>DB: 从数据源加载
+            DB-->>NodeA: data
+            NodeA->>NodeA: 写入缓存
+            NodeA-->>User: 返回数据 (本地加载)
+        end
+    end

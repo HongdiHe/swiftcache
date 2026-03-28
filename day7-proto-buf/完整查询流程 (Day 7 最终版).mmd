@@ -1,0 +1,36 @@
+flowchart TD
+    Start([用户请求 key]) --> Local{本地缓存?}
+
+    Local -->|命中| Return1[返回数据]
+    Local -->|未命中| SF{SingleFlight<br/>检查}
+
+    SF -->|有进行中请求| Wait[等待结果]
+    SF -->|首次请求| Picker{PeerPicker<br/>选择节点}
+
+    Picker -->|远程节点| Remote[HTTP + Protobuf<br/>请求远程节点]
+    Picker -->|本地节点| GetLocal[调用 Getter]
+
+    Remote --> RemoteCache{远程缓存?}
+    RemoteCache -->|命中| GetRemote[获取远程数据]
+    RemoteCache -->|未命中| RemoteLoad[远程节点加载]
+
+    GetRemote --> LocalStore1[写入本地缓存]
+    RemoteLoad --> RemoteStore[远程写入缓存]
+    RemoteStore --> LocalStore1
+
+    GetLocal --> DB[(数据库/<br/>文件系统)]
+    DB --> LocalStore2[写入本地缓存]
+
+    LocalStore1 --> Broadcast[SingleFlight<br/>广播结果]
+    LocalStore2 --> Broadcast
+    Wait --> Broadcast
+
+    Broadcast --> Return2[返回数据]
+    Return1 --> End([结束])
+    Return2 --> End
+
+    style Start fill:#4caf50
+    style End fill:#f44336
+    style SF fill:#2196f3
+    style Picker fill:#ff9800
+    style DB fill:#9c27b0

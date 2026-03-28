@@ -1,0 +1,18 @@
+graph LR
+subgraph JSON["JSON 序列化 (Day 3-6)"]
+J1["{<br/> 'key': 'user123',<br/> 'value': 'data'<br/>}"]
+J2[体积大<br/>~200 bytes]
+J3[解析慢<br/>文本解析]
+end
+
+subgraph Protobuf["Protobuf 序列化 (Day 7)"]
+P1["二进制数据<br/>0x08 0x01 0x12..."]
+P2[体积小<br/>~50 bytes]
+P3[解析快<br/>二进制解析]
+end
+
+JSON --> Arrow[性能提升] --> Protobuf
+
+style JSON fill:#ffccbc
+style Protobuf fill:#c8e6c9
+style Arrow fill:#fff9c4

@@ -1,0 +1,329 @@
+● 完美！现在让我详细解释 Group 的含义和作用：
+
+  🎯 Group 是什么？
+
+  字面意思： Group = 缓存组 / 缓存命名空间
+
+  核心作用： 让你可以创建多个互不干扰的独立缓存实例
+
+  看注释（第9行）：
+  // A Group is a cache namespace and associated data loaded spread over
+  type Group struct {
+      name      string   // 缓存组的名字（唯一标识）
+      getter    Getter   // 数据加载器（缓存未命中时如何获取数据）
+      mainCache cache    // 内部的缓存实例
+  }
+
+  ---
+  💡 为什么需要 Group？四大理由
+
+  1️⃣ 创建多个独立的缓存空间
+
+  想象你的应用有多种数据：
+
+  // 场景：一个电商网站需要缓存多种数据
+
+  // ❌ 如果没有 Group（所有数据混在一起）
+  cache := lru.New(1024, nil)
+  cache.Add("user:Tom", userData)      // 用户数据
+  cache.Add("product:iPhone", prodData) // 商品数据
+  cache.Add("order:12345", orderData)   // 订单数据
+  // 问题：
+  // 1. 所有数据共享 1024 字节，可能互相挤占空间
+  // 2. 无法区分数据类型
+  // 3. 无法针对不同数据类型设置不同的缓存策略
+
+
+  // ✅ 使用 Group（分组管理）
+  userCache := geecache.NewGroup("users", 512, userGetter)
+  productCache := geecache.NewGroup("products", 256, productGetter)
+  orderCache := geecache.NewGroup("orders", 256, orderGetter)
+
+  // 优点：
+  // 1. 每个 Group 有独立的内存配额
+  // 2. 每个 Group 有独立的数据加载策略
+  // 3. 逻辑清晰，互不干扰
+
+  实际例子：
+  // 用户缓存：从数据库加载
+  usersGroup := NewGroup("users", 2<<20, GetterFunc(
+      func(key string) ([]byte, error) {
+          return db.QueryUser(key)  // 从 MySQL 查询
+      }))
+
+  // 文件缓存：从磁盘加载
+  filesGroup := NewGroup("files", 10<<20, GetterFunc(
+      func(key string) ([]byte, error) {
+          return ioutil.ReadFile(key)  // 从文件系统读取
+      }))
+
+  // 使用时：
+  user, _ := usersGroup.Get("Tom")       // 从用户缓存获取
+  file, _ := filesGroup.Get("a.txt")     // 从文件缓存获取
+
+  ---
+  2️⃣ 封装数据加载逻辑（Getter 回调） ⭐ 核心设计
+
+  问题： 缓存未命中时，如何获取数据？
+
+  type Group struct {
+      name      string
+      getter    Getter   // ← 数据加载器！
+      mainCache cache
+  }
+
+  // Getter 接口：定义数据加载方法
+  type Getter interface {
+      Get(key string) ([]byte, error)
+  }
+
+  工作流程（Get方法第60-71行）：
+  func (g *Group) Get(key string) (ByteView, error) {
+      // 1. 先查缓存
+      if v, ok := g.mainCache.get(key); ok {
+          log.Println("[GeeCache] hit")
+          return v, nil  // ← 缓存命中，直接返回
+      }
+
+      // 2. 缓存未命中，调用 load
+      return g.load(key)
+  }
+
+  func (g *Group) load(key string) (ByteView, error) {
+      return g.getLocally(key)
+  }
+
+  func (g *Group) getLocally(key string) (ByteView, error) {
+      // 3. 使用 getter 加载数据
+      bytes, err := g.getter.Get(key)  // ← 调用用户定义的加载函数
+      if err != nil {
+          return ByteView{}, err
+      }
+
+      value := ByteView{b: cloneBytes(bytes)}
+      g.populateCache(key, value)  // 4. 加载后写入缓存
+      return value, nil
+  }
+
+  实际使用（从测试代码第27-40行）：
+  var db = map[string]string{
+      "Tom":  "630",
+      "Jack": "589",
+      "Sam":  "567",
+  }
+
+  // 创建 Group，定义数据加载逻辑
+  gee := NewGroup("scores", 2<<10, GetterFunc(
+      func(key string) ([]byte, error) {
+          log.Println("[SlowDB] search key", key)
+          if v, ok := db[key]; ok {
+              return []byte(v), nil  // ← 从数据库获取数据
+          }
+          return nil, fmt.Errorf("%s not exist", key)
+      }))
+
+  // 第一次查询（缓存未命中）
+  view, _ := gee.Get("Tom")
+  // 执行流程：
+  // 1. mainCache.get("Tom") → 未命中
+  // 2. load("Tom")
+  // 3. getter.Get("Tom") → 打印 "[SlowDB] search key Tom"
+  // 4. 从 db 获取 "630"
+  // 5. 写入缓存
+  // 6. 返回 "630"
+
+  // 第二次查询（缓存命中）
+  view, _ := gee.Get("Tom")
+  // 执行流程：
+  // 1. mainCache.get("Tom") → 命中！
+  // 2. 直接返回 "630"（不再调用 getter）
+
+  ---
+  3️⃣ 全局注册和查找
+
+  var (
+      mu     sync.RWMutex           // 读写锁
+      groups = make(map[string]*Group)  // 全局 Group 注册表
+  )
+
+  // 创建 Group 时自动注册
+  func NewGroup(name string, cacheBytes int64, getter Getter) *Group {
+      // ...
+      groups[name] = g  // ← 注册到全局 map
+      return g
+  }
+
+  // 根据名字获取 Group
+  func GetGroup(name string) *Group {
+      mu.RLock()
+      g := groups[name]  // ← 从全局 map 查找
+      mu.RUnlock()
+      return g
+  }
+
+  使用场景：
+  // 模块 A：初始化缓存
+  func init() {
+      NewGroup("users", 1024, userGetter)
+  }
+
+  // 模块 B：使用缓存
+  func HandleRequest() {
+      usersCache := GetGroup("users")  // ← 通过名字获取
+      if usersCache != nil {
+          user, _ := usersCache.Get("Tom")
+      }
+  }
+
+  ---
+  4️⃣ 统一对外接口
+
+  Group 是用户唯一需要接触的 API：
+
+  // 用户只需要调用 Group 的方法
+  group := NewGroup("scores", 1024, getter)
+  value, err := group.Get("Tom")
+
+  // 内部的 cache、lru.Cache 都是隐藏的实现细节
+  // 用户不需要也不应该直接操作它们
+
+  ---
+  📊 完整的分层架构
+
+  ┌─────────────────────────────────────────────────┐
+  │              用户代码                            │
+  │   group := NewGroup("users", 1024, getter)      │
+  │   user, _ := group.Get("Tom")                   │
+  └─────────────────────────────────────────────────┘
+                        ↓
+  ┌─────────────────────────────────────────────────┐
+  │            Group (geecache.go)                   │
+  │  - 缓存命名空间                                  │
+  │  - 数据加载策略（Getter）                        │
+  │  - 查询入口（Get方法）                           │
+  └─────────────────────────────────────────────────┘
+                        ↓
+  ┌─────────────────────────────────────────────────┐
+  │            cache (cache.go)                      │
+  │  - 并发安全保护（Mutex）                         │
+  │  - 延迟初始化                                    │
+  └─────────────────────────────────────────────────┘
+                        ↓
+  ┌─────────────────────────────────────────────────┐
+  │          lru.Cache (lru.go)                     │
+  │  - LRU 淘汰算法                                  │
+  │  - 双向链表 + HashMap                            │
+  └─────────────────────────────────────────────────┘
+
+  每层的职责：
+
+  | 层级        | 职责              | 对外可见性           |
+  |-----------|-----------------|-----------------|
+  | Group     | 业务逻辑层：命名空间、数据加载 | ✅ 公开（大写）        |
+  | cache     | 并发安全层：加锁保护      | ❌ 私有（小写）        |
+  | lru.Cache | 算法层：LRU 实现      | ❌ 私有（通过cache访问） |
+
+  ---
+  🎨 实际场景：多个 Group 共存
+
+  package main
+
+  import (
+      "fmt"
+      "geecache"
+  )
+
+  // 模拟数据源
+  var (
+      students = map[string]string{
+          "Tom":  "Math:90",
+          "Jack": "Math:85",
+      }
+
+      teachers = map[string]string{
+          "Mr.Wang": "Math",
+          "Ms.Li":   "English",
+      }
+  )
+
+  func main() {
+      // 创建学生缓存组（256KB）
+      studentGroup := geecache.NewGroup("students", 256<<10,
+          geecache.GetterFunc(func(key string) ([]byte, error) {
+              fmt.Println("查询学生数据库:", key)
+              if v, ok := students[key]; ok {
+                  return []byte(v), nil
+              }
+              return nil, fmt.Errorf("student not found")
+          }))
+
+      // 创建教师缓存组（128KB）
+      teacherGroup := geecache.NewGroup("teachers", 128<<10,
+          geecache.GetterFunc(func(key string) ([]byte, error) {
+              fmt.Println("查询教师数据库:", key)
+              if v, ok := teachers[key]; ok {
+                  return []byte(v), nil
+              }
+              return nil, fmt.Errorf("teacher not found")
+          }))
+
+      // 使用不同的缓存组
+      student, _ := studentGroup.Get("Tom")
+      fmt.Println("学生:", student.String())  // 输出: Math:90
+
+      teacher, _ := teacherGroup.Get("Mr.Wang")
+      fmt.Println("教师:", teacher.String())  // 输出: Math
+
+      // 再次查询（从缓存获取，不打印"查询数据库"）
+      studentGroup.Get("Tom")
+      teacherGroup.Get("Mr.Wang")
+  }
+
+  输出：
+  查询学生数据库: Tom
+  学生: Math:90
+  查询教师数据库: Mr.Wang
+  教师: Math
+  [GeeCache] hit
+  [GeeCache] hit
+
+  ---
+  🔍 Group 的关键字段解析
+
+  type Group struct {
+      name      string   // 1. 唯一标识符
+      getter    Getter   // 2. 数据加载策略
+      mainCache cache    // 3. 内部缓存实例
+  }
+
+  | 字段        | 作用        | 示例                   |
+  |-----------|-----------|----------------------|
+  | name      | 区分不同的缓存组  | "users", "products"  |
+  | getter    | 定义如何加载数据  | 从数据库/文件/API获取        |
+  | mainCache | 实际存储数据的缓存 | 内部使用 cache（并发安全版LRU） |
+
+  ---
+  📝 总结
+
+  Group 的核心价值：
+
+  1. 命名空间隔离 → 多个独立缓存互不干扰
+  2. 数据加载策略 → 通过 Getter 定义缓存未命中时的行为
+  3. 全局注册管理 → 可以根据名字查找 Group
+  4. 统一对外接口 → 隐藏内部实现细节
+
+  类比理解：
+
+  Group 就像一个"缓存管家"：
+  - name：管家的名字（"学生管家"、"教师管家"）
+  - getter：管家的工作手册（找不到数据时去哪找）
+  - mainCache：管家管理的仓库（实际存储数据的地方）
+
+  用户只需要告诉管家"给我 Tom 的数据"，
+  管家会：
+  1. 先查仓库（缓存）
+  2. 没有的话按手册去找（getter）
+  3. 找到后存入仓库（populateCache）
+  4. 返回给用户
+
+  现在理解了吗？Group 是整个缓存系统对外的"门面"，用户通过它来使用缓存功能！

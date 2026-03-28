@@ -1,0 +1,24 @@
+flowchart TD
+    Start([访问 key]) --> Check{key 在缓存中?}
+
+    Check -->|存在| Move[将节点移到队尾]
+    Move --> Return1[返回 value]
+
+    Check -->|不存在| Add[新增节点到队尾]
+    Add --> UpdateMap[更新 HashMap]
+    UpdateMap --> CheckMem{超过内存限制?}
+
+    CheckMem -->|是| Evict[删除队首节点<br/>最近最少使用]
+    CheckMem -->|否| Return2[返回 value]
+    Evict --> DeleteMap[从 HashMap 删除]
+    DeleteMap --> Callback{有回调函数?}
+    Callback -->|是| CallFunc[执行 OnEvicted]
+    Callback -->|否| Return2
+    CallFunc --> Return2
+
+    Return1 --> End([结束])
+    Return2 --> End
+
+    style Start fill:#4caf50
+    style End fill:#f44336
+    style Evict fill:#ff9800
